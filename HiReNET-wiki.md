@@ -5,9 +5,8 @@ Before starting this pipeline, whole-genome sequencing short reads should be ana
 <img width="568" height="325" alt="image" src="https://github.com/user-attachments/assets/7b58d4d6-c40f-4d3e-bfb8-5cbb6f6f23f2" />
 
 <pre>
-Usage:
 # Step 1 — Build profile HMM 
-HiReNET getphmm -i AthCEN178_consensus_variant.fasta -o phmm -p AthCEN178
+HiReNET getphmm -i data/AthCEN178_consensus_variant.fasta -o phmm -p test
 </pre>
 
 ### Part 2: Identify repeat monomers and arrange monomers in the customized bins.
@@ -15,28 +14,62 @@ Repeat monomers can be identified using profile hidden Markov models (pHMMs) and
 
 <img width="569" height="340" alt="image" src="https://github.com/user-attachments/assets/a6d9bc54-c2e8-417e-8299-d9dc159dc528" />
 
-<pre>
-Usage:
-	
+<pre>	
 # Step 2 — Find repeat arrays
-HiReNET arrayfind -g Ey15.fasta -c AthCEN178_consensus.fasta -o AthCEN178_arrayout -p AthCEN178
+HiReNET arrayfind -g data/test.fasta -c data/AthCEN178_consensus.fasta -o test_arrayout -p test
 # Step 3 — Detect monomers
 HiReNET monomerfind \
-  --arrays-dir AthCEN178_arrayout \
-  --chrom-dir  AthCEN178_arrayout/split_seq \
-  --outdir     AthCEN178_monomerout \
-  --prefix     AthCEN178 \
-  --hmm        AthCEN178_phmm/AthCEN178.hmm \
-  --chr "chr1,chr2,chr3,chr4,chr5"
+  --arrays-dir test_arrayout \
+  --chrom-dir test_arrayout/split_seq \
+  --outdir test_monomerout \
+  --prefix test \
+  --hmm test_phmm/test.hmm \
+  --chr chr1,chr3
+
+HiReNET monomerfind \
+  --arrays-dir test_arrayout \
+  --chrom-dir test_arrayout/split_seq \
+  --outdir test_monomerout_chr1 \
+  --prefix test \
+  --hmm test_phmm/test.hmm \
+  --chr chr1 
+  
+HiReNET monomerfind \
+  --arrays-dir test_arrayout \
+  --chrom-dir test_arrayout/split_seq \
+  --outdir test_monomerout_chr1_2 \
+  --prefix test \
+  --hmm test_phmm/test.hmm \
+  --chr chr1 \
+  --min-monomer-len 150
+
 # Step 4 — Arrange monomers into bins
 HiReNET arrangemonomer \
-  --arrays-dir AthCEN178_arrayout \
-  --genomic-bed-dir AthCEN178_monomerout \
-  --monomer-dir AthCEN178_monomerout/AthCEN178_monomers \
-  --outdir AthCEN178_arrangemonomer_10kb \
-  --prefix AthCEN178 \
+  --arrays-dir test_arrayout \
+  --genomic-bed-dir test_monomerout \
+  --monomer-dir test_monomerout/test_monomers \
+  --outdir test_arrangemonomer_10kb \
+  --prefix test \
   --bin 10000 \
-  --chr "chr1,chr2,chr3,chr4,chr5"
+  --chr chr1,chr3
+
+HiReNET arrangemonomer \
+  --arrays-dir test_arrayout \
+  --genomic-bed-dir test_monomerout \
+  --monomer-dir test_monomerout/test_monomers \
+  --outdir test_arrangemonomer_10kb_chr3 \
+  --prefix test \
+  --bin 10000 \
+  --chr chr3
+
+HiReNET arrangemonomer \
+  --arrays-dir test_arrayout \
+  --genomic-bed-dir test_monomerout_chr1 \
+  --monomer-dir test_monomerout_chr1/test_monomers \
+  --outdir test_arrangemonomer_10kb_chr1 \
+  --prefix test \
+  --bin 10000 \
+  --chr chr1
 </pre>
 
 ### Part 3: Classify repeat bins into three classes (Order, HOR, Disorder) using the pre-trained LDA model.
@@ -45,27 +78,25 @@ Within each bin, monomers are compared in an all-to-all manner using BLAT. The r
 <img width="568" height="676" alt="image" src="https://github.com/user-attachments/assets/9d65b6a6-a3d8-495f-a5ba-84ede92f0912" />
 
 <pre>
-Usage: 
 	
 # Step 5 — Compare monomers (self + consensus)
 HiReNET comparemonomer \
-  --bins-dir AthCEN178_arrangemonomer_10kb/AthCEN178_bin_monomers \
-  --outdir AthCEN178_comparemonomers \
-  --consensus AthCEN178_consensus.fasta
+  --bins-dir test_arrangemonomer_10kb/test_bin_monomers \
+  --outdir test_comparemonomers \
+  --consensus data/AthCEN178_consensus.fasta
 
-# Step 6 — Predict HOR classes
-# R packages should be installed.
+# Step 6 — Predict HOR classes (R packages should be installed).
 HiReNET classprediction \
-  --blatsub AthCEN178_comparemonomers/blat_output_sub \
-  --outdir AthCEN178_classpred_out \
-  --prefix AthCEN178 \
+  --blatsub test_comparemonomers/blat_output_sub \
+  --outdir test_classpred_out \
+  --prefix test \
   --bin 10000 \
   --plot
 
 HiReNET classprediction \
-  --blatsub AthCEN178_comparemonomers/blat_output_sub \
-  --outdir AthCEN178_classpred_out2 \
-  --prefix AthCEN178 \
+  --blatsub test_comparemonomers/blat_output_sub \
+  --outdir test_classpred_out_noplot \
+  --prefix test \
   --bin 10000 
 </pre>
 
@@ -76,26 +107,25 @@ For each merged bin, monomers are compared in an all-to-all manner again and a n
 <img width="569" height="690" alt="image" src="https://github.com/user-attachments/assets/7b1f152e-a22e-4c6b-8333-e3f5662e12c9" />
 
 <pre>
-Usage:
 	
 # Step 7 — Rearrange monomers by class
 HiReNET rearrangemonomers \
-  --bins AthCEN178_classpred_out/AthCEN178_fin_bins_combined.txt \
+  --bins test_classpred_out/test_fin_bins_combined.txt \
   --class HOR \
-  --prefix AthCEN178 \
-  --monomer-dir AthCEN178_monomerout/AthCEN178_monomers \
-  --outdir AthCEN178_rearrange_monomers_mergebin \
-  --chr "chr1,chr2,chr3,chr4,chr5"
+  --prefix test \
+  --monomer-dir test_monomerout/test_monomers \
+  --outdir test_rearrange_monomers_mergebin_chr1 \
+  --chr chr1
 # Step 8 — Compare rearranged monomers
 HiReNET comparemonomer \
-  --bins-dir AthCEN178_rearrange_monomers_mergebin/re_arrange_monomers \
-  --outdir AthCEN178_compare_rearrangemonomers
+  --bins-dir test_rearrange_monomers_mergebin/re_arrange_monomers \
+  --outdir test_compare_rearrangemonomers
 # Step 9 — Build HOR network for meregd HOR bins
 HiReNET networkHOR \
-  --blatsub AthCEN178_compare_rearrangemonomers/blat_output_sub \
-  --bins AthCEN178_classpred_out/AthCEN178_fin_bins_combined.txt \
-  --coor AthCEN178_rearrange_monomers_mergebin/AthCEN178_monomer_bed_inbin.txt \
-  --outdir AthCEN178_network_HOR_mergebin
+  --blatsub test_compare_rearrangemonomers/blat_output_sub \
+  --bins test_classpred_out/test_fin_bins_combined.txt \
+  --coor test_rearrange_monomers_mergebin/test_monomer_bed_inbin.txt \
+  --outdir test_network_HOR_mergebin
 
 </pre>
 
@@ -105,57 +135,64 @@ In each merged HOR bin, monomers with the same label are extracted to generate c
 
 <img width="567" height="708" alt="image" src="https://github.com/user-attachments/assets/58454a62-43cf-4620-8518-9a69a93510c9" />
 
-<pre>
-Usage:
-	
+<pre>	
 # Step 10 — Arrange HOR monomers for consensus 
 HiReNET arrangeHORmonomer \
-  --groupdir AthCEN178_network_HOR_mergebin \
-  --monomer-dir AthCEN178_monomerout/AthCEN178_monomers \
-  --outdir AthCEN178_network_mergebin_consensus
+  --groupdir test_network_HOR_mergebin \
+  --monomer-dir test_monomerout/test_monomers \
+  --outdir test_network_mergebin_consensus
 
 # Step 11 — Build consensus HORs per chromosome
 HiReNET consensusHORmonomer \
-  --outdir AthCEN178_network_mergebin_consensus \
+  --outdir test_network_mergebin_consensus \
   --threads 10 \
-  --chroms "chr1"
-
+  --chroms chr1  
+     
 HiReNET compareConsensus \
-  --chr "chr1" \
-  --consensdir AthCEN178_network_mergebin_consensus/all_recluster_consensus_monomer \
-  --outdir AthCEN178_compare_consensusHOR_chr1
+  --chr chr1 \
+  --consensdir test_network_mergebin_consensus/all_recluster_consensus_monomer \
+  --outdir test_compare_consensusHOR_chr1
 
 HiReNET sharedHOR \
-  --chr "chr1" \
-  --datadir AthCEN178_compare_consensusHOR_chr1/blat_sub \
-  --outdir AthCEN178_shared_out_chr1 \
-  --letter AthCEN178_network_HOR_mergebin/mergebin_string_output
+  --chr chr1 \
+  --datadir test_compare_consensusHOR_chr1/blat_sub \
+  --outdir test_shared_out_chr1 \
+  --letter test_network_HOR_mergebin/mergebin_string_outputs \
   --plotv V2
-Step 11 — Use loop to build consensus HORs per chromosome 
-for chr in chr2 chr3 chr4 chr5; do
+
+HiReNET sharedHOR \
+  --chr chr1 \
+  --datadir test_compare_consensusHOR_chr1/blat_sub \
+  --outdir test_shared_out_chr1 \
+  --letter test_network_HOR_mergebin/mergebin_string_outputs \
+  --plotv V1
+
+HiReNET sharedHOR \
+  --chr chr1 \
+  --datadir test_compare_consensusHOR_chr1/blat_sub \
+  --outdir test_shared_out_chr1 \
+  --letter test_network_HOR_mergebin/mergebin_string_outputs \
+  --plotv V3
+
+# Use loop to build consensus HORs per chromosome 
+for chr in chr1 chr3; do
   HiReNET consensusHORmonomer \
-    --outdir AthCEN178_network_mergebin_consensus \
+    --outdir test_network_mergebin_consensus \
     --threads 10 \
     --chroms "$chr"
 
   HiReNET compareConsensus \
     --chr "$chr" \
-    --consensdir AthCEN178_network_mergebin_consensus/all_recluster_consensus_monomer \
-    --outdir AthCEN178_compare_consensusHOR_${chr}
+    --consensdir test_network_mergebin_consensus/all_recluster_consensus_monomer \
+    --outdir test_compare_consensusHOR_${chr}
 
   HiReNET sharedHOR \
     --chr "$chr" \
-    --datadir AthCEN178_compare_consensusHOR_${chr}/blat_sub \
-    --outdir AthCEN178_shared_out_${chr} \
-    --letter AthCEN178_network_HOR_mergebin/mergebin_string_output
+    --datadir test_compare_consensusHOR_${chr}/blat_sub \
+    --outdir test_shared_out_${chr}_2 \
+    --letter test_network_HOR_mergebin/mergebin_string_outputs \
     --plotv V2
 done
 
-# Step 12 (optional) — Multi-chromosome shared HOR 
-HiReNET sharedHOR_more \
-  --chr "chr1,chr2,chr3,chr4,chr5" \
-  --datadir AthCEN178_compare_consensusHOR_chr1/blat_sub \
-  --outdir AthCEN178_shared_out_all \
-  --letter AthCEN178_network_HOR_mergebin/mergebin_string_outputs
 </pre>
 
