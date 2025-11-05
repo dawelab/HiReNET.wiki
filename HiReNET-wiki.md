@@ -4,8 +4,8 @@ Before starting this pipeline, whole-genome sequencing short reads should be ana
 
 <img width="568" height="325" alt="image" src="https://github.com/user-attachments/assets/7b58d4d6-c40f-4d3e-bfb8-5cbb6f6f23f2" />
 
+#### Step 1 — Build profile HMM 
 <pre>
-# Step 1 — Build profile HMM 
 HiReNET getphmm -i data/AthCEN178_consensus_variant.fasta -o phmm -p test
 </pre>
 
@@ -14,10 +14,12 @@ Repeat monomers can be identified using profile hidden Markov models (pHMMs) and
 
 <img width="569" height="340" alt="image" src="https://github.com/user-attachments/assets/a6d9bc54-c2e8-417e-8299-d9dc159dc528" />
 
+#### Step 2 — Find repeat arrays
 <pre>	
-# Step 2 — Find repeat arrays
 HiReNET arrayfind -g data/test.fasta -c data/AthCEN178_consensus.fasta -o test_arrayout -p test
-# Step 3 — Detect monomers
+</pre>
+#### Step 3 — Detect monomers
+<pre>
 HiReNET monomerfind \
   --arrays-dir test_arrayout \
   --chrom-dir test_arrayout/split_seq \
@@ -42,8 +44,9 @@ HiReNET monomerfind \
   --hmm test_phmm/test.hmm \
   --chr chr1 \
   --min-monomer-len 150
-
-# Step 4 — Arrange monomers into bins
+</pre>
+#### Step 4 — Arrange monomers into bins
+<pre>
 HiReNET arrangemonomer \
   --arrays-dir test_arrayout \
   --genomic-bed-dir test_monomerout \
@@ -77,15 +80,16 @@ Within each bin, monomers are compared in an all-to-all manner using BLAT. The r
 
 <img width="568" height="676" alt="image" src="https://github.com/user-attachments/assets/9d65b6a6-a3d8-495f-a5ba-84ede92f0912" />
 
+#### Step 5 — Compare monomers (self + consensus)
 <pre>
-	
-# Step 5 — Compare monomers (self + consensus)
 HiReNET comparemonomer \
   --bins-dir test_arrangemonomer_10kb/test_bin_monomers \
   --outdir test_comparemonomers \
   --consensus data/AthCEN178_consensus.fasta
+</pre>
 
-# Step 6 — Predict HOR classes (R packages should be installed).
+#### Step 6 — Predict HOR classes (R packages should be installed).
+<pre>
 HiReNET classprediction \
   --blatsub test_comparemonomers/blat_output_sub \
   --outdir test_classpred_out \
@@ -106,9 +110,8 @@ For each merged bin, monomers are compared in an all-to-all manner again and a n
 
 <img width="569" height="690" alt="image" src="https://github.com/user-attachments/assets/7b1f152e-a22e-4c6b-8333-e3f5662e12c9" />
 
+#### Step 7 — Rearrange monomers by class
 <pre>
-	
-# Step 7 — Rearrange monomers by class
 HiReNET rearrangemonomers \
   --bins test_classpred_out/test_fin_bins_combined.txt \
   --class HOR \
@@ -116,11 +119,16 @@ HiReNET rearrangemonomers \
   --monomer-dir test_monomerout/test_monomers \
   --outdir test_rearrange_monomers_mergebin_chr1 \
   --chr chr1
-# Step 8 — Compare rearranged monomers
+</pre>
+
+#### Step 8 — Compare rearranged monomers
+<pre>
 HiReNET comparemonomer \
   --bins-dir test_rearrange_monomers_mergebin/re_arrange_monomers \
   --outdir test_compare_rearrangemonomers
-# Step 9 — Build HOR network for meregd HOR bins
+</pre>
+#### Step 9 — Build HOR network for meregd HOR bins
+<pre>
 HiReNET networkHOR \
   --blatsub test_compare_rearrangemonomers/blat_output_sub \
   --bins test_classpred_out/test_fin_bins_combined.txt \
@@ -135,14 +143,15 @@ In each merged HOR bin, monomers with the same label are extracted to generate c
 
 <img width="567" height="708" alt="image" src="https://github.com/user-attachments/assets/58454a62-43cf-4620-8518-9a69a93510c9" />
 
+#### Step 10 — Arrange HOR monomers for consensus 
 <pre>	
-# Step 10 — Arrange HOR monomers for consensus 
 HiReNET arrangeHORmonomer \
   --groupdir test_network_HOR_mergebin \
   --monomer-dir test_monomerout/test_monomers \
   --outdir test_network_mergebin_consensus
-
-# Step 11 — Build consensus HORs per chromosome
+</pre>	
+#### Step 11 — Build consensus HORs per chromosome
+<pre>	
 HiReNET consensusHORmonomer \
   --outdir test_network_mergebin_consensus \
   --threads 10 \
